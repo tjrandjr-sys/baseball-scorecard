@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1f2937">
+    <meta name="description" content="Keep score at baseball games with a digital scorecard">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Scorecard">
+    
+    <title>Baseball Scorecard</title>
+    
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/icon-192.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png">
+    
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <!-- Your React Component Here -->
+    <script type="text/babel">
+        // import React, { useState } from ‘react’;
+import { Plus, Minus, RotateCcw } from ‘lucide-react’;
+
+export default function BaseballScorecard() {
+const [homeTeam, setHomeTeam] = useState(‘Home’);
+const [awayTeam, setAwayTeam] = useState(‘Away’);
+const [innings, setInnings] = useState(9);
+const [homeLineup, setHomeLineup] = useState(Array(9).fill(’’));
+const [awayLineup, setAwayLineup] = useState(Array(9).fill(’’));
+const [homeScorecard, setHomeScorecard] = useState(
+Array(9).fill(null).map(() => Array(9).fill(’’))
+);
+const [awayScorecard, setAwayScorecard] = useState(
+Array(9).fill(null).map(() => Array(9).fill(’’))
+);
+const [editingCell, setEditingCell] = useState(null);
+
+const notations = [
+{ label: ‘1B’, desc: ‘Single’ },
+{ label: ‘2B’, desc: ‘Double’ },
+{ label: ‘3B’, desc: ‘Triple’ },
+{ label: ‘HR’, desc: ‘Home Run’ },
+{ label: ‘BB’, desc: ‘Walk’ },
+{ label: ‘K’, desc: ‘Strikeout’ },
+{ label: ‘E’, desc: ‘Error’ },
+{ label: ‘FC’, desc: ‘Fielders Choice’ },
+{ label: ‘SF’, desc: ‘Sac Fly’ },
+{ label: ‘DP’, desc: ‘Double Play’ },
+];
+
+const positions = [‘1-P’, ‘2-C’, ‘3-1B’, ‘4-2B’, ‘5-3B’, ‘6-SS’, ‘7-LF’, ‘8-CF’, ‘9-RF’];
+
+const [homeRunsByInning, setHomeRunsByInning] = useState(Array(9).fill(0));
+const [awayRunsByInning, setAwayRunsByInning] = useState(Array(9).fill(0));
+const [homePitchCount, setHomePitchCount] = useState(0);
+const [awayPitchCount, setAwayPitchCount] = useState(0);
+const [homeSubstitutions, setHomeSubstitutions] = useState([]);
+const [awaySubstitutions, setAwaySubstitutions] = useState([]);
+
+const calculateTotalRuns = (runsByInning) => {
+return runsByInning.reduce((sum, runs) => sum + runs, 0);
+};
+
+const updateRunsForInning = (team, inningIdx, runs) => {
+if (team === ‘home’) {
+const newRuns = […homeRunsByInning];
+newRuns[inningIdx] = parseInt(runs) || 0;
+setHomeRunsByInning(newRuns);
+} else {
+const newRuns = […awayRunsByInning];
+newRuns[inningIdx] = parseInt(runs) || 0;
+setAwayRunsByInning(newRuns);
+}
+};
+
+const updateCell = (team, playerIdx, inningIdx, value) => {
+if (team === ‘home’) {
+const newScorecard = […homeScorecard];
+newScorecard[playerIdx][inningIdx] = value;
+setHomeScorecard(newScorecard);
+} else {
+const newScorecard = […awayScorecard];
+newScorecard[playerIdx][inningIdx] = value;
+setAwayScorecard(newScorecard);
+}
+setEditingCell(null);
+};
+
+const updateLineup = (team, idx, name) => {
+if (team === ‘home’) {
+const newLineup = […homeLineup];
+newLineup[idx] = name;
+setHomeLineup(newLineup);
+} else {
+const newLineup = […awayLineup];
+newLineup[idx] = name;
+setAwayLineup(newLineup);
+}
+};
+
+const addInning = () => {
+if (innings < 15) {
+setInnings(innings + 1);
+setHomeScorecard(homeScorecard.map(player => […player, ‘’]));
+setAwayScorecard(awayScorecard.map(player => […player, ‘’]));
+setHomeRunsByInning([…homeRunsByInning, 0]);
+setAwayRunsByInning([…awayRunsByInning, 0]);
+}
+};
+
+const resetScorecard = () => {
+setHomeScorecard(Array(9).fill(null).map(() => Array(innings).fill(’’)));
+setAwayScorecard(Array(9).fill(null).map(() => Array(innings).fill(’’)));
+setHomeRunsByInning(Array(innings).fill(0));
+setAwayRunsByInning(Array(innings).fill(0));
+setHomePitchCount(0);
+setAwayPitchCount(0);
+setHomeSubstitutions([]);
+setAwaySubstitutions([]);
+};
+
+const addSubstitution = (team, playerOut, playerIn, position, inning) => {
+const sub = {
+inning,
+playerOut,
+playerIn,
+position,
+time: new Date().toLocaleTimeString()
+};
+
+```
+if (team === 'home') {
+  setHomeSubstitutions([...homeSubstitutions, sub]);
+} else {
+  setAwaySubstitutions([...awaySubstitutions, sub]);
+}
+```
+
+};
+
+const ScorecardTable = ({ team, lineup, scorecard }) => (
+<div className="overflow-x-auto mb-4">
+<table className="w-full border-collapse text-xs border-2 border-gray-600">
+<thead>
+<tr className="bg-gray-800 text-white">
+<th className="border-2 border-gray-600 p-2 w-32">{team === ‘home’ ? homeTeam : awayTeam}</th>
+{Array.from({ length: innings }, (_, i) => (
+<th key={i} className="border-2 border-gray-600 p-2 w-16 font-bold">{i + 1}</th>
+))}
+<th className="border-2 border-gray-600 p-2 w-16 bg-gray-700">R</th>
+<th className="border-2 border-gray-600 p-2 w-16 bg-gray-700">H</th>
+<th className="border-2 border-gray-600 p-2 w-16 bg-gray-700">E</th>
+</tr>
+</thead>
+<tbody>
+{lineup.map((player, playerIdx) => {
+const hits = scorecard[playerIdx].filter(cell =>
+cell.includes(‘1B’) || cell.includes(‘2B’) || cell.includes(‘3B’) || cell.includes(‘HR’)
+).length;
+const errors = scorecard[playerIdx].filter(cell => cell.includes(‘E’)).length;
+
+```
+        return (
+          <tr key={playerIdx} className="hover:bg-gray-50">
+            <td className="border-2 border-gray-400 p-1 bg-gray-50">
+              <input
+                type="text"
+                value={player}
+                onChange={(e) => updateLineup(team, playerIdx, e.target.value)}
+                placeholder={`${playerIdx + 1}. Player ${playerIdx + 1}`}
+                className="w-full px-2 py-1 text-xs border-0 bg-transparent focus:outline-none focus:ring-1 focus:ring-blue-400"
+              />
+            </td>
+            {Array.from({ length: innings }, (_, inningIdx) => (
+              <td
+                key={inningIdx}
+                className="border border-gray-400 p-0 h-16 w-16 cursor-pointer hover:bg-blue-50 relative"
+                onClick={() => setEditingCell({ team, playerIdx, inningIdx })}
+              >
+                <div className="relative w-full h-full flex items-center justify-center">
+                  {/* Diamond background */}
+                  <svg className="absolute inset-0 w-full h-full" viewBox="0 0 64 64">
+                    <path
+                      d="M 32 2 L 62 32 L 32 62 L 2 32 Z"
+                      fill="none"
+                      stroke="#d1d5db"
+                      strokeWidth="1"
+                    />
+                    {/* Base lines */}
+                    <line x1="32" y1="2" x2="32" y2="62" stroke="#e5e7eb" strokeWidth="0.5" />
+                    <line x1="2" y1="32" x2="62" y2="32" stroke="#e5e7eb" strokeWidth="0.5" />
+                  </svg>
+                  {/* Play notation */}
+                  <div className="relative z-10 text-center text-xs font-mono font-semibold px-1">
+                    {scorecard[playerIdx][inningIdx]}
+                  </div>
+                </div>
+              </td>
+            ))}
+            <td className="border-2 border-gray-400 p-2 text-center font-semibold bg-yellow-50">-</td>
+            <td className="border-2 border-gray-400 p-2 text-center bg-gray-50">{hits}</td>
+            <td className="border-2 border-gray-400 p-2 text-center bg-gray-50">{errors}</td>
+          </tr>
+        );
+      })}
+      <tr className="bg-blue-50 font-semibold border-t-4 border-gray-600">
+        <td className="border-2 border-gray-400 p-2 font-bold">Runs</td>
+        {Array.from({ length: innings }, (_, i) => (
+          <td key={i} className="border-2 border-gray-400 p-1">
+            <input
+              type="number"
+              min="0"
+              value={team === 'home' ? homeRunsByInning[i] : awayRunsByInning[i]}
+              onChange={(e) => updateRunsForInning(team, i, e.target.value)}
+              className="w-full text-center font-semibold bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-blue-400"
+            />
+          </td>
+        ))}
+        <td className="border-2 border-gray-400 p-2 text-center bg-blue-100 text-lg font-bold">
+          {calculateTotalRuns(team === 'home' ? homeRunsByInning : awayRunsByInning)}
+        </td>
+        <td className="border-2 border-gray-400 p-2 text-center bg-gray-100 font-semibold">
+          {scorecard.flat().filter(cell => 
+            cell.includes('1B') || cell.includes('2B') || cell.includes('3B') || cell.includes('HR')
+          ).length}
+        </td>
+        <td className="border-2 border-gray-400 p-2 text-center bg-gray-100 font-semibold">
+          {scorecard.flat().filter(cell => cell.includes('E')).length}
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+```
+
+);
+
+return (
+<div className="min-h-screen bg-gradient-to-b from-amber-50 to-gray-100 p-4">
+<div className="max-w-6xl mx-auto">
+<div className="bg-white rounded-lg shadow-lg p-6 mb-6">
+<h1 className="text-3xl font-bold text-center mb-6 text-gray-800">
+⚾ Baseball Scorecard
+</h1>
+
+```
+      <div className="grid grid-cols-2 gap-4 mb-6">
+        <div>
+          <label className="block text-sm font-medium mb-2">Away Team</label>
+          <input
+            type="text"
+            value={awayTeam}
+            onChange={(e) => setAwayTeam(e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-400"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium mb-2">Home Team</label>
+          <input
+            type="text"
+            value={homeTeam}
+            onChange={(e) => setHomeTeam(e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-400"
+          />
+        </div>
+      </div>
+
+      <div className="flex justify-between items-center mb-4">
+        <div className="flex gap-2">
+          <button
+            onClick={addInning}
+            disabled={innings >= 15}
+            className="flex items-center gap-1 px-3 py-2 bg-green-600 text-white rounded hover:bg-green-700 disabled:bg-gray-400 text-sm"
+          >
+            <Plus size={16} /> Add Inning
+          </button>
+          <button
+            onClick={resetScorecard}
+            className="flex items-center gap-1 px-3 py-2 bg-red-600 text-white rounded hover:bg-red-700 text-sm"
+          >
+            <RotateCcw size={16} /> Reset
+          </button>
+        </div>
+        <div className="text-sm text-gray-600">
+          Innings: {innings}
+        </div>
+      </div>
+    </div>
+
+    <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
+      <h2 className="text-xl font-semibold mb-4">Away Team</h2>
+      <ScorecardTable team="away" lineup={awayLineup} scorecard={awayScorecard} />
+      
+      <div className="grid grid-cols-2 gap-4 mt-4">
+        <div>
+          <label className="block text-sm font-medium mb-2">Team Pitch Count</label>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setAwayPitchCount(Math.max(0, awayPitchCount - 1))}
+              className="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600"
+            >
+              <Minus size={16} />
+            </button>
+            <input
+              type="number"
+              value={awayPitchCount}
+              onChange={(e) => setAwayPitchCount(parseInt(e.target.value) || 0)}
+              className="w-20 text-center px-3 py-2 border border-gray-300 rounded text-lg font-semibold"
+            />
+            <button
+              onClick={() => setAwayPitchCount(awayPitchCount + 1)}
+              className="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600"
+            >
+              <Plus size={16} />
+            </button>
+          </div>
+        </div>
+        
+        <div>
+          <label className="block text-sm font-medium mb-2">Substitutions</label>
+          <div className="text-xs space-y-1 max-h-20 overflow-y-auto">
+            {awaySubstitutions.length === 0 ? (
+              <p className="text-gray-400">No substitutions yet</p>
+            ) : (
+              awaySubstitutions.map((sub, idx) => (
+                <div key={idx} className="text-gray-700">
+                  Inning {sub.inning}: {sub.playerIn} for {sub.playerOut} ({sub.position})
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
+      <h2 className="text-xl font-semibold mb-4">Home Team</h2>
+      <ScorecardTable team="home" lineup={homeLineup} scorecard={homeScorecard} />
+      
+      <div className="grid grid-cols-2 gap-4 mt-4">
+        <div>
+          <label className="block text-sm font-medium mb-2">Team Pitch Count</label>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setHomePitchCount(Math.max(0, homePitchCount - 1))}
+              className="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600"
+            >
+              <Minus size={16} />
+            </button>
+            <input
+              type="number"
+              value={homePitchCount}
+              onChange={(e) => setHomePitchCount(parseInt(e.target.value) || 0)}
+              className="w-20 text-center px-3 py-2 border border-gray-300 rounded text-lg font-semibold"
+            />
+            <button
+              onClick={() => setHomePitchCount(homePitchCount + 1)}
+              className="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600"
+            >
+              <Plus size={16} />
+            </button>
+          </div>
+        </div>
+        
+        <div>
+          <label className="block text-sm font-medium mb-2">Substitutions</label>
+          <div className="text-xs space-y-1 max-h-20 overflow-y-auto">
+            {homeSubstitutions.length === 0 ? (
+              <p className="text-gray-400">No substitutions yet</p>
+            ) : (
+              homeSubstitutions.map((sub, idx) => (
+                <div key={idx} className="text-gray-700">
+                  Inning {sub.inning}: {sub.playerIn} for {sub.playerOut} ({sub.position})
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {editingCell && (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div className="bg-white rounded-lg shadow-xl p-6 max-w-lg w-full">
+          <h3 className="text-lg font-semibold mb-4">
+            Enter Play - Inning {editingCell.inningIdx + 1}
+          </h3>
+          
+          <div className="mb-4">
+            <h4 className="font-medium mb-2 text-sm">Common Notations:</h4>
+            <div className="grid grid-cols-2 gap-2">
+              {notations.map((notation) => (
+                <button
+                  key={notation.label}
+                  onClick={() => updateCell(
+                    editingCell.team,
+                    editingCell.playerIdx,
+                    editingCell.inningIdx,
+                    notation.label
+                  )}
+                  className="px-3 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm"
+                >
+                  {notation.label} - {notation.desc}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mb-4">
+            <h4 className="font-medium mb-2 text-sm">Positions (for outs):</h4>
+            <div className="grid grid-cols-3 gap-2">
+              {positions.map((pos) => (
+                <button
+                  key={pos}
+                  onClick={() => {
+                    const current = editingCell.team === 'home' 
+                      ? homeScorecard[editingCell.playerIdx][editingCell.inningIdx]
+                      : awayScorecard[editingCell.playerIdx][editingCell.inningIdx];
+                    updateCell(
+                      editingCell.team,
+                      editingCell.playerIdx,
+                      editingCell.inningIdx,
+                      current + pos[0]
+                    );
+                  }}
+                  className="px-2 py-2 bg-gray-600 text-white rounded hover:bg-gray-700 text-xs"
+                >
+                  {pos}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mb-4">
+            <label className="block text-sm font-medium mb-2">Custom Entry:</label>
+            <input
+              type="text"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  updateCell(
+                    editingCell.team,
+                    editingCell.playerIdx,
+                    editingCell.inningIdx,
+                    e.target.value
+                  );
+                }
+              }}
+              placeholder="Type custom notation"
+              className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-400"
+            />
+          </div>
+
+          <div className="mb-4 p-3 bg-gray-50 rounded">
+            <p className="text-xs text-gray-600 mb-2">
+              <strong>Pitch Counter:</strong> Use +/- buttons below scorecard
+            </p>
+            <button
+              onClick={() => {
+                const team = editingCell.team;
+                const inning = editingCell.inningIdx + 1;
+                const playerOut = prompt('Player coming out:');
+                const playerIn = prompt('Player coming in:');
+                const position = prompt('Position:');
+                
+                if (playerOut && playerIn && position) {
+                  addSubstitution(team, playerOut, playerIn, position, inning);
+                }
+                setEditingCell(null);
+              }}
+              className="w-full px-3 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 text-sm"
+            >
+              Record Substitution
+            </button>
+          </div>
+
+          <div className="flex gap-2">
+            <button
+              onClick={() => setEditingCell(null)}
+              className="flex-1 px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={() => updateCell(
+                editingCell.team,
+                editingCell.playerIdx,
+                editingCell.inningIdx,
+                ''
+              )}
+              className="flex-1 px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+
+    <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
+      <h3 className="text-lg font-semibold mb-3">Game Summary</h3>
+      <div className="grid grid-cols-2 gap-6">
+        <div>
+          <h4 className="font-medium mb-2 text-blue-600">{awayTeam}</h4>
+          <div className="space-y-1 text-sm">
+            <div className="flex justify-between">
+              <span>Runs:</span>
+              <span className="font-bold text-lg">{calculateTotalRuns(awayRunsByInning)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Hits:</span>
+              <span className="font-semibold">
+                {awayScorecard.flat().filter(cell => 
+                  cell.includes('1B') || cell.includes('2B') || cell.includes('3B') || cell.includes('HR')
+                ).length}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span>Errors:</span>
+              <span className="font-semibold">
+                {awayScorecard.flat().filter(cell => cell.includes('E')).length}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span>Pitch Count:</span>
+              <span className="font-semibold">{awayPitchCount}</span>
+            </div>
+          </div>
+        </div>
+        <div>
+          <h4 className="font-medium mb-2 text-green-600">{homeTeam}</h4>
+          <div className="space-y-1 text-sm">
+            <div className="flex justify-between">
+              <span>Runs:</span>
+              <span className="font-bold text-lg">{calculateTotalRuns(homeRunsByInning)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Hits:</span>
+              <span className="font-semibold">
+                {homeScorecard.flat().filter(cell => 
+                  cell.includes('1B') || cell.includes('2B') || cell.includes('3B') || cell.includes('HR')
+                ).length}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span>Errors:</span>
+              <span className="font-semibold">
+                {homeScorecard.flat().filter(cell => cell.includes('E')).length}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span>Pitch Count:</span>
+              <span className="font-semibold">{homePitchCount}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div className="bg-white rounded-lg shadow-lg p-6">
+      <h3 className="text-lg font-semibold mb-3">Scoring Guide</h3>
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-2 text-xs">
+        <div><span className="font-bold">1B:</span> Single</div>
+        <div><span className="font-bold">2B:</span> Double</div>
+        <div><span className="font-bold">3B:</span> Triple</div>
+        <div><span className="font-bold">HR:</span> Home Run</div>
+        <div><span className="font-bold">BB:</span> Walk</div>
+        <div><span className="font-bold">K:</span> Strikeout</div>
+        <div><span className="font-bold">E:</span> Error</div>
+        <div><span className="font-bold">FC:</span> Fielder's Choice</div>
+        <div><span className="font-bold">SF:</span> Sacrifice Fly</div>
+        <div><span className="font-bold">DP:</span> Double Play</div>
+        <div><span className="font-bold">6-3:</span> Out (SS to 1B)</div>
+        <div><span className="font-bold">4-3:</span> Out (2B to 1B)</div>
+      </div>
+    </div>
+  </div>
+</div>
+```
+
+);
+}
+        // (The code from the artifact, starting with "import React..." through the end)
+    </script>
+    
+    <!-- Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/service-worker.js')
+                    .then(reg => console.log('Service Worker registered'))
+                    .catch(err => console.log('Service Worker registration failed'));
+            });
+        }
+    </script>
+</body>
+</html>
